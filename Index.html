@@ -1,0 +1,1245 @@
+
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>캠핑 불멍 스튜디오 (Campfire Gazing & Ambient Sound)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans KR', 'sans-serif'],
+            serif: ['Gowun Batang', 'Noto Sans KR', 'serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* 커스텀 스크롤바 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 11, 9, 0.5);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(120, 90, 70, 0.45);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(180, 130, 95, 0.7);
+    }
+
+    /* 전체화면 스타일 */
+    :fullscreen #campfireStage,
+    :-webkit-full-screen #campfireStage {
+      width: 100vw !important;
+      height: 100vh !important;
+      max-width: none !important;
+      border-radius: 0 !important;
+      border: none !important;
+    }
+
+    /* 은은한 감성 문구 페이드 */
+    @keyframes gentleFloat {
+      0%, 100% {
+        transform: translateY(0px);
+        opacity: 0.92;
+      }
+      50% {
+        transform: translateY(-4px);
+        opacity: 1;
+      }
+    }
+
+    .animate-gentle-float {
+      animation: gentleFloat 6s ease-in-out infinite;
+    }
+
+    /* 캔버스 기본 설정 */
+    canvas#fireCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body class="bg-[#080605] text-stone-100 font-sans min-h-screen flex flex-col selection:bg-amber-500/30 selection:text-amber-200 overflow-x-hidden">
+  <!-- 상단 헤더 -->
+  <header id="topHeader" class="w-full border-b border-stone-800/70 bg-[#0d0907]/80 backdrop-blur-md sticky top-0 z-30 transition-opacity duration-500">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-700 flex items-center justify-center shadow-lg shadow-orange-600/25">
+          <svg class="w-5 h-5 text-amber-50" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67zM11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-amber-50 flex items-center gap-2">
+            <span>캠핑 불멍 스튜디오</span>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+              CAMPFIRE
+            </span>
+          </h1>
+          <p class="text-xs text-stone-400 hidden sm:block">
+            잔잔한 모닥불 · 불티 파티클 · 자연 앰비언트 사운드
+          </p>
+        </div>
+      </div>
+
+      <!-- 우측 빠른 액션 버튼 -->
+      <div class="flex items-center gap-2">
+        <button
+          id="btnNightDim"
+          type="button"
+          class="px-3 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 active:scale-[0.98] text-stone-200 text-xs sm:text-sm font-semibold border border-stone-700/80 transition flex items-center gap-1.5"
+          title="화면 밝기를 더욱 어둡게 낮춥니다"
+        >
+          <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+          <span id="nightDimLabel">야간 어둡게</span>
+        </button>
+
+        <button
+          id="btnFullscreen"
+          type="button"
+          class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 active:scale-[0.98] text-stone-950 text-xs sm:text-sm font-extrabold shadow-md shadow-orange-600/25 transition flex items-center gap-1.5"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+          </svg>
+          <span id="fullscreenLabel">전체화면</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 토스트 안내 배너 -->
+  <div
+    id="statusToast"
+    class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300 bg-stone-900/95 text-amber-100 border border-amber-500/40 px-4 py-2.5 rounded-xl shadow-2xl text-xs sm:text-sm font-medium flex items-center gap-2"
+    role="status"
+    aria-live="polite"
+  >
+    <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+    <span id="statusToastText">설정이 반영되었습니다.</span>
+  </div>
+
+  <!-- 메인 레이아웃 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 flex flex-col gap-6">
+    <!-- 불멍 무대 섹션 -->
+    <section aria-label="불멍 화면" class="w-full">
+      <div class="flex items-center justify-between mb-2.5 px-1">
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-orange-400 shadow-[0_0_10px_#fb923c]"></span>
+          <span class="text-xs sm:text-sm font-bold text-stone-300 tracking-wide">CAMPFIRE VIEW</span>
+          <span id="intensityBadge" class="text-[11px] px-2 py-0.5 rounded-md bg-stone-900 text-amber-300 border border-stone-800 font-semibold">
+            모닥불
+          </span>
+        </div>
+        <div class="text-xs text-stone-400 hidden sm:flex items-center gap-3">
+          <span>더블클릭: 전체화면</span>
+          <span>•</span>
+          <span>M: 사운드 토글</span>
+          <span>•</span>
+          <span>H: UI 숨기기</span>
+        </div>
+      </div>
+
+      <!-- 실제 불멍 스테이지 -->
+      <div
+        id="campfireStage"
+        class="relative w-full h-[360px] sm:h-[440px] md:h-[500px] rounded-2xl border border-stone-800/90 shadow-[0_25px_80px_rgba(0,0,0,0.9)] overflow-hidden select-none bg-[#070504]"
+        ondblclick="toggleFullscreen()"
+      >
+        <!-- 다층 불꽃 · 장작 · 불티 캔버스 -->
+        <canvas id="fireCanvas" class="w-full h-full"></canvas>
+
+        <!-- 따뜻한 주변광 흔들림 오버레이 -->
+        <div
+          id="warmGlowOverlay"
+          class="absolute inset-0 pointer-events-none transition-opacity duration-300"
+          style="background: radial-gradient(circle at 50% 72%, rgba(251, 146, 60, 0.22), rgba(234, 88, 12, 0.06) 45%, transparent 75%);"
+        ></div>
+
+        <!-- 야간 어둡게 모드 오버레이 -->
+        <div
+          id="nightDimOverlay"
+          class="absolute inset-0 pointer-events-none bg-black/0 transition-all duration-500 z-10"
+        ></div>
+
+        <!-- 좌측 상단 시계 오버레이 -->
+        <div
+          id="clockOverlay"
+          class="absolute top-4 left-4 sm:top-6 sm:left-6 z-20 pointer-events-none transition-opacity duration-300"
+        >
+          <div class="px-3.5 py-2 rounded-2xl bg-black/35 backdrop-blur-sm border border-amber-200/10 text-left">
+            <div id="clockTime" class="text-xl sm:text-2xl font-bold tracking-wider text-amber-100/95 tabular-nums">
+              00:00
+            </div>
+            <div id="clockDate" class="text-[11px] text-amber-200/65 font-medium mt-0.5">
+              캠핑의 밤
+            </div>
+          </div>
+        </div>
+
+        <!-- 우측 상단 전체화면 빠른 조작 바 -->
+        <div
+          id="fullscreenBar"
+          class="hidden fixed top-4 right-4 z-40 items-center gap-2 bg-stone-950/80 hover:bg-stone-900 backdrop-blur-md border border-stone-700/80 px-3 py-2 rounded-2xl shadow-2xl transition"
+        >
+          <button
+            id="fsAudioBtn"
+            type="button"
+            class="px-3 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-xs font-bold text-amber-300 border border-stone-700 transition"
+          >
+            소리 켜기/끄기
+          </button>
+          <button
+            id="fsDimBtn"
+            type="button"
+            class="px-3 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-xs font-bold text-stone-200 border border-stone-700 transition"
+          >
+            야간 어둡게
+          </button>
+          <button
+            id="fsExitBtn"
+            type="button"
+            class="px-3 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-xs font-bold text-stone-950 transition"
+          >
+            전체화면 종료
+          </button>
+        </div>
+
+        <!-- 하단 감성 문구 오버레이 -->
+        <div
+          id="quoteOverlay"
+          class="absolute bottom-5 inset-x-4 sm:bottom-7 sm:inset-x-10 z-20 pointer-events-none flex justify-center transition-opacity duration-300"
+        >
+          <p
+            id="quoteText"
+            class="font-serif text-center text-sm sm:text-base md:text-lg text-amber-100/90 px-5 py-2.5 rounded-2xl bg-black/35 backdrop-blur-sm border border-amber-200/10 shadow-lg max-w-2xl animate-gentle-float"
+          >
+            타닥타닥 타들어 가는 장작 소리처럼, 오늘의 마음도 천천히 가라앉기를.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 컨트롤 패널 영역 -->
+    <section id="controlPanel" aria-label="불멍 제어 패널" class="grid grid-cols-1 lg:grid-cols-12 gap-5 transition-opacity duration-500">
+      <!-- 좌측 (6칸): 불꽃 세기 & 빛 흔들림 & 화면 표시 설정 -->
+      <div class="lg:col-span-6 flex flex-col gap-5">
+        <!-- 1. 불꽃 세기 카드 -->
+        <div class="bg-[#110c09]/90 border border-stone-800/90 rounded-2xl p-4 sm:p-5 shadow-lg">
+          <h2 class="text-sm font-bold text-amber-50 mb-3.5 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-orange-400"></span>
+            불꽃 세기 조절
+          </h2>
+
+          <div class="grid grid-cols-3 gap-2.5 mb-4">
+            <button
+              type="button"
+              data-mode="calm"
+              class="mode-btn py-3 px-3 rounded-xl bg-stone-950 border border-stone-800 hover:border-amber-500/50 text-stone-300 transition flex flex-col items-center gap-1"
+            >
+              <span class="text-sm font-bold">잔잔함</span>
+              <span class="text-[11px] text-stone-400">차분한 열기</span>
+            </button>
+
+            <button
+              type="button"
+              data-mode="campfire"
+              class="mode-btn active py-3 px-3 rounded-xl bg-amber-500/15 border border-amber-400 text-amber-200 transition flex flex-col items-center gap-1"
+            >
+              <span class="text-sm font-extrabold">모닥불</span>
+              <span class="text-[11px] text-amber-300/80">포근한 캠핑불</span>
+            </button>
+
+            <button
+              type="button"
+              data-mode="roaring"
+              class="mode-btn py-3 px-3 rounded-xl bg-stone-950 border border-stone-800 hover:border-orange-500/50 text-stone-300 transition flex flex-col items-center gap-1"
+            >
+              <span class="text-sm font-bold">활활</span>
+              <span class="text-[11px] text-stone-400">풍성한 불꽃</span>
+            </button>
+          </div>
+
+          <!-- 미세 세기 슬라이더 -->
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <label for="flameSlider" class="font-semibold text-stone-300">불꽃 높이 & 불티 강도</label>
+              <span id="flameSliderLabel" class="font-bold text-amber-300">60%</span>
+            </div>
+            <input
+              id="flameSlider"
+              type="range"
+              min="20"
+              max="100"
+              step="5"
+              value="60"
+              class="w-full accent-orange-500 cursor-pointer h-2 bg-stone-800 rounded-lg"
+            />
+          </div>
+        </div>
+
+        <!-- 2. 시계 및 감성 문구 설정 카드 -->
+        <div class="bg-[#110c09]/90 border border-stone-800/90 rounded-2xl p-4 sm:p-5 shadow-lg">
+          <h2 class="text-sm font-bold text-amber-50 mb-3.5 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-300"></span>
+            시계 및 감성 문구 표시
+          </h2>
+
+          <div class="grid grid-cols-2 gap-2.5 mb-4">
+            <label class="flex items-center justify-between p-3 rounded-xl bg-stone-950/90 border border-stone-800 cursor-pointer">
+              <span class="text-xs font-bold text-stone-200">현재 시계 표시</span>
+              <input id="toggleClock" type="checkbox" checked class="w-4 h-4 accent-amber-500 rounded cursor-pointer" />
+            </label>
+
+            <label class="flex items-center justify-between p-3 rounded-xl bg-stone-950/90 border border-stone-800 cursor-pointer">
+              <span class="text-xs font-bold text-stone-200">감성 문구 표시</span>
+              <input id="toggleQuote" type="checkbox" checked class="w-4 h-4 accent-amber-500 rounded cursor-pointer" />
+            </label>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input
+              id="customQuoteInput"
+              type="text"
+              maxlength="100"
+              value="타닥타닥 타들어 가는 장작 소리처럼, 오늘의 마음도 천천히 가라앉기를."
+              placeholder="화면에 띄울 감성 문구를 입력하세요..."
+              class="flex-1 px-3.5 py-2.5 rounded-xl bg-stone-950 border border-stone-800 focus:border-amber-400 outline-none text-xs sm:text-sm text-amber-50 transition"
+            />
+            <button
+              id="btnRandomQuote"
+              type="button"
+              class="px-3.5 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-xs font-bold text-amber-200 border border-stone-700 transition shrink-0"
+            >
+              문구 바꾸기
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 우측 (6칸): Web Audio API 앰비언트 사운드 믹서 -->
+      <div class="lg:col-span-6 bg-[#110c09]/90 border border-stone-800/90 rounded-2xl p-4 sm:p-5 shadow-lg flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-3.5">
+            <h2 class="text-sm font-bold text-amber-50 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+              앰비언트 사운드 (Web Audio 합성)
+            </h2>
+            <button
+              id="btnMasterAudio"
+              type="button"
+              class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold transition flex items-center gap-1.5"
+            >
+              <span id="masterAudioDot" class="w-2 h-2 rounded-full bg-stone-950"></span>
+              <span id="masterAudioLabel">사운드 켜기</span>
+            </button>
+          </div>
+
+          <p class="text-xs text-stone-400 mb-4">
+            외부 음원 없이 Web Audio API로 실시간 생성되는 잔잔한 소리입니다. 각 소리의 볼륨을 섞어 나만의 캠핑 밤을 만들어보세요.
+          </p>
+
+          <!-- 3가지 사운드 채널 -->
+          <div class="space-y-3.5">
+            <!-- 1. 장작 타는 소리 -->
+            <div class="p-3.5 rounded-xl bg-stone-950/90 border border-stone-800/90">
+              <div class="flex items-center justify-between mb-2">
+                <label class="flex items-center gap-2.5 cursor-pointer">
+                  <input id="chkCrackle" type="checkbox" checked class="w-4 h-4 accent-orange-500 rounded cursor-pointer" />
+                  <span class="text-xs sm:text-sm font-bold text-amber-100">장작 타는 소리 (Crackle)</span>
+                </label>
+                <span id="volCrackleLabel" class="text-xs font-mono text-orange-300">70%</span>
+              </div>
+              <input
+                id="volCrackle"
+                type="range"
+                min="0"
+                max="100"
+                value="70"
+                class="w-full accent-orange-500 cursor-pointer h-1.5 bg-stone-800 rounded-lg"
+              />
+            </div>
+
+            <!-- 2. 빗소리 -->
+            <div class="p-3.5 rounded-xl bg-stone-950/90 border border-stone-800/90">
+              <div class="flex items-center justify-between mb-2">
+                <label class="flex items-center gap-2.5 cursor-pointer">
+                  <input id="chkRain" type="checkbox" class="w-4 h-4 accent-sky-400 rounded cursor-pointer" />
+                  <span class="text-xs sm:text-sm font-bold text-sky-100">잔잔한 빗소리 (Soft Rain)</span>
+                </label>
+                <span id="volRainLabel" class="text-xs font-mono text-sky-300">35%</span>
+              </div>
+              <input
+                id="volRain"
+                type="range"
+                min="0"
+                max="100"
+                value="35"
+                class="w-full accent-sky-400 cursor-pointer h-1.5 bg-stone-800 rounded-lg"
+              />
+            </div>
+
+            <!-- 3. 밤바람 -->
+            <div class="p-3.5 rounded-xl bg-stone-950/90 border border-stone-800/90">
+              <div class="flex items-center justify-between mb-2">
+                <label class="flex items-center gap-2.5 cursor-pointer">
+                  <input id="chkWind" type="checkbox" checked class="w-4 h-4 accent-emerald-400 rounded cursor-pointer" />
+                  <span class="text-xs sm:text-sm font-bold text-emerald-100">산들 밤바람 (Night Breeze)</span>
+                </label>
+                <span id="volWindLabel" class="text-xs font-mono text-emerald-300">40%</span>
+              </div>
+              <input
+                id="volWind"
+                type="range"
+                min="0"
+                max="100"
+                value="40"
+                class="w-full accent-emerald-400 cursor-pointer h-1.5 bg-stone-800 rounded-lg"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- 마스터 볼륨 -->
+        <div class="mt-4 pt-3.5 border-t border-stone-800/80">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <label for="masterVolume" class="font-semibold text-stone-300">전체 앰비언트 볼륨</label>
+            <span id="masterVolumeLabel" class="font-bold text-amber-300">65%</span>
+          </div>
+          <input
+            id="masterVolume"
+            type="range"
+            min="0"
+            max="100"
+            value="65"
+            class="w-full accent-amber-400 cursor-pointer h-2 bg-stone-800 rounded-lg"
+          />
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /**
+     * 캠핑 불멍 스튜디오: 다층 불꽃·장작·불티 캔버스 + Web Audio 앰비언트 엔진
+     */
+    const state = {
+      mode: 'campfire', // 'calm' | 'campfire' | 'roaring'
+      flamePower: 60, // 20 ~ 100
+      showClock: true,
+      showQuote: true,
+      quote: '타닥타닥 타들어 가는 장작 소리처럼, 오늘의 마음도 천천히 가라앉기를.',
+      nightDim: false,
+      audioEnabled: false,
+      masterVol: 65,
+      crackleOn: true,
+      crackleVol: 70,
+      rainOn: false,
+      rainVol: 35,
+      windOn: true,
+      windVol: 40,
+    };
+
+    const QUOTES = [
+      '타닥타닥 타들어 가는 장작 소리처럼, 오늘의 마음도 천천히 가라앉기를.',
+      '별빛 아래 불꽃 하나만 바라봐도 충분한 밤이 있습니다.',
+      '바쁘게 흘러가던 시간도 모닥불 앞에서는 잠시 숨을 고릅니다.',
+      '따뜻한 온기가 스며드는 자리, 지금 이 순간이 캠핑입니다.',
+      '어둠이 깊어질수록 불꽃의 색은 더 선명하고 깊어집니다.',
+    ];
+
+    const els = {
+      stage: document.getElementById('campfireStage'),
+      canvas: document.getElementById('fireCanvas'),
+      warmGlowOverlay: document.getElementById('warmGlowOverlay'),
+      nightDimOverlay: document.getElementById('nightDimOverlay'),
+      intensityBadge: document.getElementById('intensityBadge'),
+      clockOverlay: document.getElementById('clockOverlay'),
+      clockTime: document.getElementById('clockTime'),
+      clockDate: document.getElementById('clockDate'),
+      quoteOverlay: document.getElementById('quoteOverlay'),
+      quoteText: document.getElementById('quoteText'),
+      customQuoteInput: document.getElementById('customQuoteInput'),
+      btnRandomQuote: document.getElementById('btnRandomQuote'),
+      toggleClock: document.getElementById('toggleClock'),
+      toggleQuote: document.getElementById('toggleQuote'),
+      modeBtns: document.querySelectorAll('.mode-btn'),
+      flameSlider: document.getElementById('flameSlider'),
+      flameSliderLabel: document.getElementById('flameSliderLabel'),
+      btnNightDim: document.getElementById('btnNightDim'),
+      nightDimLabel: document.getElementById('nightDimLabel'),
+      btnFullscreen: document.getElementById('btnFullscreen'),
+      fullscreenLabel: document.getElementById('fullscreenLabel'),
+      fullscreenBar: document.getElementById('fullscreenBar'),
+      fsAudioBtn: document.getElementById('fsAudioBtn'),
+      fsDimBtn: document.getElementById('fsDimBtn'),
+      fsExitBtn: document.getElementById('fsExitBtn'),
+      btnMasterAudio: document.getElementById('btnMasterAudio'),
+      masterAudioLabel: document.getElementById('masterAudioLabel'),
+      chkCrackle: document.getElementById('chkCrackle'),
+      volCrackle: document.getElementById('volCrackle'),
+      volCrackleLabel: document.getElementById('volCrackleLabel'),
+      chkRain: document.getElementById('chkRain'),
+      volRain: document.getElementById('volRain'),
+      volRainLabel: document.getElementById('volRainLabel'),
+      chkWind: document.getElementById('chkWind'),
+      volWind: document.getElementById('volWind'),
+      volWindLabel: document.getElementById('volWindLabel'),
+      masterVolume: document.getElementById('masterVolume'),
+      masterVolumeLabel: document.getElementById('masterVolumeLabel'),
+      statusToast: document.getElementById('statusToast'),
+      statusToastText: document.getElementById('statusToastText'),
+    };
+
+    let toastTimer = null;
+    function showToast(message) {
+      if (!els.statusToast || !els.statusToastText) return;
+      els.statusToastText.textContent = message;
+      els.statusToast.classList.remove('opacity-0', 'translate-y-3');
+      els.statusToast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        els.statusToast.classList.remove('opacity-100', 'translate-y-0');
+        els.statusToast.classList.add('opacity-0', 'translate-y-3');
+      }, 2100);
+    }
+
+    /**
+     * Web Audio API 앰비언트 사운드 합성기
+     */
+    const ambientAudio = {
+      ctx: null,
+      masterGain: null,
+      crackleGain: null,
+      rainGain: null,
+      windGain: null,
+      crackleTimer: null,
+      initialized: false,
+
+      init() {
+        if (this.initialized) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AudioCtx();
+
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = 0;
+        this.masterGain.connect(this.ctx.destination);
+
+        // 1. 장작 타는 소리(크래클): 짧은 임펄스 + 밴드패스 필터로 타닥 소리 생성
+        this.crackleGain = this.ctx.createGain();
+        this.crackleGain.gain.value = 0;
+        this.crackleGain.connect(this.masterGain);
+
+        const crackleFilter = this.ctx.createBiquadFilter();
+        crackleFilter.type = 'bandpass';
+        crackleFilter.frequency.value = 1800;
+        crackleFilter.Q.value = 1.4;
+        crackleFilter.connect(this.crackleGain);
+
+        // 저음 장작 베이스 허밍(은은한 핑크 노이즈)
+        const baseNoise = this.createNoiseBuffer(3, 'pink');
+        const baseSrc = this.ctx.createBufferSource();
+        baseSrc.buffer = baseNoise;
+        baseSrc.loop = true;
+        const baseLowpass = this.ctx.createBiquadFilter();
+        baseLowpass.type = 'lowpass';
+        baseLowpass.frequency.value = 190;
+        const baseGain = this.ctx.createGain();
+        baseGain.gain.value = 0.22;
+        baseSrc.connect(baseLowpass);
+        baseLowpass.connect(baseGain);
+        baseGain.connect(this.crackleGain);
+        baseSrc.start();
+
+        // 타닥거리는 팝/크래클 이벤트 루프
+        const triggerCrackle = () => {
+          if (this.ctx && this.ctx.state === 'running' && state.audioEnabled && state.crackleOn) {
+            const burstCount = state.mode === 'roaring' ? 3 : state.mode === 'campfire' ? 2 : 1;
+            for (let i = 0; i < burstCount; i++) {
+              const delay = Math.random() * 0.14;
+              const startTime = this.ctx.currentTime + delay;
+              const duration = 0.015 + Math.random() * 0.03;
+
+              const popBuf = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * duration), this.ctx.sampleRate);
+              const data = popBuf.getChannelData(0);
+              for (let s = 0; s < data.length; s++) {
+                const env = Math.pow(1 - s / data.length, 2.2);
+                data[s] = (Math.random() * 2 - 1) * env * (0.5 + Math.random() * 0.7);
+              }
+
+              const popSrc = this.ctx.createBufferSource();
+              popSrc.buffer = popBuf;
+
+              const popFilter = this.ctx.createBiquadFilter();
+              popFilter.type = 'bandpass';
+              popFilter.frequency.value = 1100 + Math.random() * 2400;
+              popFilter.Q.value = 1.8;
+
+              const popGain = this.ctx.createGain();
+              popGain.gain.value = 0.25 + Math.random() * 0.55;
+
+              popSrc.connect(popFilter);
+              popFilter.connect(popGain);
+              popGain.connect(this.crackleGain);
+              popSrc.start(startTime);
+            }
+          }
+          const intervalMs = state.mode === 'roaring' ? 140 + Math.random() * 220 : state.mode === 'campfire' ? 240 + Math.random() * 380 : 450 + Math.random() * 650;
+          this.crackleTimer = setTimeout(triggerCrackle, intervalMs);
+        };
+        triggerCrackle();
+
+        // 2. 빗소리: 화이트 노이즈를 부드러운 고역/중역 필터로 통과
+        this.rainGain = this.ctx.createGain();
+        this.rainGain.gain.value = 0;
+        this.rainGain.connect(this.masterGain);
+
+        const rainBuf = this.createNoiseBuffer(4, 'white');
+        const rainSrc = this.ctx.createBufferSource();
+        rainSrc.buffer = rainBuf;
+        rainSrc.loop = true;
+
+        const rainHighpass = this.ctx.createBiquadFilter();
+        rainHighpass.type = 'highpass';
+        rainHighpass.frequency.value = 650;
+
+        const rainLowpass = this.ctx.createBiquadFilter();
+        rainLowpass.type = 'lowpass';
+        rainLowpass.frequency.value = 4200;
+
+        rainSrc.connect(rainHighpass);
+        rainHighpass.connect(rainLowpass);
+        rainLowpass.connect(this.rainGain);
+        rainSrc.start();
+
+        // 3. 밤바람: 핑크 노이즈 + LFO로 느리게 출렁이는 바람 소리
+        this.windGain = this.ctx.createGain();
+        this.windGain.gain.value = 0;
+        this.windGain.connect(this.masterGain);
+
+        const windBuf = this.createNoiseBuffer(5, 'pink');
+        const windSrc = this.ctx.createBufferSource();
+        windSrc.buffer = windBuf;
+        windSrc.loop = true;
+
+        const windFilter = this.ctx.createBiquadFilter();
+        windFilter.type = 'bandpass';
+        windFilter.frequency.value = 360;
+        windFilter.Q.value = 3.2;
+
+        const lfo = this.ctx.createOscillator();
+        lfo.type = 'sine';
+        lfo.frequency.value = 0.12; // 약 8초 주기의 잔잔한 바람 결
+        const lfoGain = this.ctx.createGain();
+        lfoGain.gain.value = 180;
+        lfo.connect(lfoGain);
+        lfoGain.connect(windFilter.frequency);
+
+        windSrc.connect(windFilter);
+        windFilter.connect(this.windGain);
+        windSrc.start();
+        lfo.start();
+
+        this.initialized = true;
+      },
+
+      createNoiseBuffer(seconds, type) {
+        const length = Math.floor(this.ctx.sampleRate * seconds);
+        const buffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+
+        if (type === 'white') {
+          for (let i = 0; i < length; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+        } else {
+          // Pink noise 근사
+          let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+          for (let i = 0; i < length; i++) {
+            const white = Math.random() * 2 - 1;
+            b0 = 0.99886 * b0 + white * 0.0555179;
+            b1 = 0.99332 * b1 + white * 0.0750759;
+            b2 = 0.96900 * b2 + white * 0.1538520;
+            b3 = 0.86650 * b3 + white * 0.3104856;
+            b4 = 0.55000 * b4 + white * 0.5329522;
+            b5 = -0.7616 * b5 - white * 0.0168980;
+            data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.04;
+            b6 = white * 0.115926;
+          }
+        }
+        return buffer;
+      },
+
+      async sync() {
+        try {
+          if (state.audioEnabled) {
+            this.init();
+            if (this.ctx.state === 'suspended') {
+              await this.ctx.resume();
+            }
+            const now = this.ctx.currentTime;
+            this.masterGain.gain.setTargetAtTime((state.masterVol / 100) * 0.85, now, 0.08);
+            this.crackleGain.gain.setTargetAtTime(state.crackleOn ? (state.crackleVol / 100) * 0.9 : 0, now, 0.08);
+            this.rainGain.gain.setTargetAtTime(state.rainOn ? (state.rainVol / 100) * 0.45 : 0, now, 0.08);
+            this.windGain.gain.setTargetAtTime(state.windOn ? (state.windVol / 100) * 0.65 : 0, now, 0.12);
+          } else if (this.initialized && this.masterGain) {
+            this.masterGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
+          }
+        } catch (err) {
+          console.warn('오디오 동기화 안내:', err);
+        }
+      },
+    };
+
+    /**
+     * 다층 불꽃 · 장작 · 불티(엠버) 파티클 캔버스 엔진
+     */
+    const fireEngine = {
+      ctx: els.canvas.getContext('2d'),
+      width: 0,
+      height: 0,
+      embers: [],
+      time: 0,
+
+      resize() {
+        const rect = els.stage.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.width = Math.max(300, rect.width);
+        this.height = Math.max(240, rect.height);
+        els.canvas.width = Math.floor(this.width * dpr);
+        els.canvas.height = Math.floor(this.height * dpr);
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      },
+
+      getEffectivePower() {
+        const modeMultiplier = state.mode === 'calm' ? 0.65 : state.mode === 'roaring' ? 1.32 : 1.0;
+        return Math.min(1.65, Math.max(0.25, (state.flamePower / 60) * modeMultiplier));
+      },
+
+      spawnEmber(cx, baseY, power) {
+        const spreadX = Math.min(this.width * 0.24, 150) * (0.6 + power * 0.4);
+        this.embers.push({
+          x: cx + (Math.random() - 0.5) * spreadX,
+          y: baseY - Math.random() * 35 * power,
+          vx: (Math.random() - 0.5) * 1.15 * power,
+          vy: -(1.1 + Math.random() * 2.4) * (0.7 + power * 0.45),
+          size: 1.2 + Math.random() * 2.4,
+          alpha: 0.75 + Math.random() * 0.25,
+          decay: 0.004 + Math.random() * 0.008,
+          wobblePhase: Math.random() * Math.PI * 2,
+          wobbleSpeed: 0.03 + Math.random() * 0.04,
+          hue: Math.random() > 0.35 ? 32 + Math.random() * 16 : 14 + Math.random() * 14,
+        });
+      },
+
+      drawLogs(cx, baseY) {
+        const ctx = this.ctx;
+        const scale = Math.min(this.width / 720, 1.15);
+        const clampedScale = Math.max(0.62, scale);
+
+        ctx.save();
+        ctx.translate(cx, baseY + 14 * clampedScale);
+        ctx.scale(clampedScale, clampedScale);
+
+        // 바닥 그림자 & 숯불 글로우
+        const coalGrad = ctx.createRadialGradient(0, 4, 8, 0, 4, 130);
+        coalGrad.addColorStop(0, 'rgba(251, 113, 36, 0.55)');
+        coalGrad.addColorStop(0.5, 'rgba(185, 28, 28, 0.22)');
+        coalGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = coalGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, 6, 135, 28, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 교차 장작 3개 렌더링
+        const drawSingleLog = (angleDeg, length, thickness, offsetY, shade) => {
+          ctx.save();
+          ctx.translate(0, offsetY);
+          ctx.rotate((angleDeg * Math.PI) / 180);
+
+          const logGrad = ctx.createLinearGradient(-length / 2, -thickness / 2, length / 2, thickness / 2);
+          logGrad.addColorStop(0, shade === 'dark' ? '#1c120e' : '#291a14');
+          logGrad.addColorStop(0.5, shade === 'dark' ? '#2c1b14' : '#3d261c');
+          logGrad.addColorStop(1, '#170e0b');
+
+          ctx.fillStyle = logGrad;
+          ctx.beginPath();
+          ctx.roundRect(-length / 2, -thickness / 2, length, thickness, thickness / 2);
+          ctx.fill();
+
+          // 나무 결 라인
+          ctx.strokeStyle = 'rgba(251, 146, 60, 0.14)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(-length * 0.35, 0);
+          ctx.lineTo(length * 0.35, 0);
+          ctx.stroke();
+
+          // 끝단 단면
+          ctx.fillStyle = '#4a2e22';
+          ctx.beginPath();
+          ctx.ellipse(length / 2 - 2, 0, thickness * 0.28, thickness * 0.45, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.restore();
+        };
+
+        drawSingleLog(-16, 165, 22, 4, 'dark');
+        drawSingleLog(15, 160, 21, 6, 'light');
+        drawSingleLog(-3, 145, 19, -2, 'dark');
+
+        // 타오르는 숯 알갱이 포인트
+        for (let i = -4; i <= 4; i++) {
+          const pulse = 0.55 + 0.45 * Math.sin(this.time * 4 + i * 1.3);
+          ctx.fillStyle = `rgba(251, 146, 60, ${0.35 * pulse})`;
+          ctx.beginPath();
+          ctx.arc(i * 15, 2 + (i % 2) * 3, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      },
+
+      drawFlameLayer(cx, baseY, config) {
+        const {
+          width,
+          height,
+          yOffset,
+          colorStops,
+          speed,
+          swayAmount,
+          tongues,
+          alpha,
+        } = config;
+
+        const ctx = this.ctx;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.globalCompositeOperation = 'screen';
+
+        const originY = baseY + yOffset;
+        const grad = ctx.createLinearGradient(cx, originY, cx, originY - height);
+        colorStops.forEach(([stop, color]) => grad.addColorStop(stop, color));
+        ctx.fillStyle = grad;
+
+        ctx.beginPath();
+        const leftX = cx - width * 0.5;
+        const rightX = cx + width * 0.5;
+        ctx.moveTo(leftX, originY);
+
+        const steps = 36;
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps; // 0(왼쪽) -> 1(오른쪽)
+          const xBase = leftX + t * width;
+          // 중앙으로 갈수록 불꽃이 높아지는 종 모양 프로파일
+          const arch = Math.sin(t * Math.PI);
+          const tongueWave =
+            Math.sin(t * Math.PI * tongues + this.time * speed) * 0.16 +
+            Math.cos(t * Math.PI * (tongues + 2) - this.time * speed * 0.7) * 0.08;
+
+          const flameH = height * Math.pow(arch, 0.78) * (0.86 + tongueWave);
+          const sway = Math.sin(this.time * speed * 0.55 + t * 2.5) * swayAmount * (1.2 - arch * 0.5);
+
+          const py = originY - flameH;
+          const px = xBase + sway;
+          if (i === 0) {
+            ctx.lineTo(px, py);
+          } else {
+            ctx.lineTo(px, py);
+          }
+        }
+
+        ctx.lineTo(rightX, originY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      },
+
+      updateAndDrawEmbers(cx, baseY, power) {
+        const ctx = this.ctx;
+        const maxEmbers = Math.floor(28 * power + 10);
+        if (this.embers.length < maxEmbers && Math.random() < 0.35 * power) {
+          this.spawnEmber(cx, baseY, power);
+        }
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        for (let i = this.embers.length - 1; i >= 0; i--) {
+          const e = this.embers[i];
+          e.wobblePhase += e.wobbleSpeed;
+          e.x += e.vx + Math.sin(e.wobblePhase) * 0.65;
+          e.y += e.vy;
+          e.vy *= 0.992;
+          e.alpha -= e.decay;
+
+          if (e.alpha <= 0.02 || e.y < -20) {
+            this.embers.splice(i, 1);
+            continue;
+          }
+
+          ctx.fillStyle = `hsla(${e.hue}, 98%, 62%, ${e.alpha})`;
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, e.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      },
+
+      render() {
+        this.time += 0.022;
+        const ctx = this.ctx;
+        const w = this.width;
+        const h = this.height;
+        const cx = w * 0.5;
+        const baseY = h * 0.77;
+        const power = this.getEffectivePower();
+
+        // 배경 밤하늘 그라데이션 클리어
+        ctx.clearRect(0, 0, w, h);
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+        bgGrad.addColorStop(0, '#050404');
+        bgGrad.addColorStop(0.65, '#0c0806');
+        bgGrad.addColorStop(1, '#140c08');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // 은은한 별빛 파티클(상단 영역)
+        ctx.save();
+        for (let s = 0; s < 18; s++) {
+          const sx = ((s * 97.3) % 100) * 0.01 * w;
+          const sy = ((s * 53.7) % 42) * 0.01 * h;
+          const twinkle = 0.15 + 0.25 * Math.sin(this.time * 1.4 + s);
+          ctx.fillStyle = `rgba(254, 243, 199, ${twinkle})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, s % 3 === 0 ? 1.3 : 0.9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // 1. 바깥쪽 깊은 주홍/붉은 불꽃 레이어
+        const baseFlameHeight = Math.min(h * 0.44, 220) * power;
+        const baseFlameWidth = Math.min(w * 0.36, 250) * (0.75 + power * 0.25);
+
+        this.drawFlameLayer(cx, baseY, {
+          width: baseFlameWidth * 1.18,
+          height: baseFlameHeight * 1.05,
+          yOffset: -6,
+          colorStops: [
+            [0, 'rgba(234, 88, 12, 0.85)'],
+            [0.55, 'rgba(220, 38, 38, 0.45)'],
+            [1, 'rgba(127, 29, 29, 0)'],
+          ],
+          speed: 2.3,
+          swayAmount: 18 * power,
+          tongues: 3,
+          alpha: 0.72,
+        });
+
+        // 2. 중간 따뜻한 황금-주황 불꽃 레이어
+        this.drawFlameLayer(cx, baseY, {
+          width: baseFlameWidth * 0.86,
+          height: baseFlameHeight * 0.82,
+          yOffset: -4,
+          colorStops: [
+            [0, 'rgba(251, 191, 36, 0.95)'],
+            [0.5, 'rgba(249, 115, 22, 0.75)'],
+            [1, 'rgba(234, 88, 12, 0)'],
+          ],
+          speed: 3.1,
+          swayAmount: 13 * power,
+          tongues: 4,
+          alpha: 0.86,
+        });
+
+        // 3. 중심 밝은 백열/노랑 코어 불꽃 레이어
+        this.drawFlameLayer(cx, baseY, {
+          width: baseFlameWidth * 0.48,
+          height: baseFlameHeight * 0.48,
+          yOffset: -2,
+          colorStops: [
+            [0, 'rgba(255, 251, 235, 0.98)'],
+            [0.55, 'rgba(253, 224, 71, 0.82)'],
+            [1, 'rgba(245, 158, 11, 0)'],
+          ],
+          speed: 4.0,
+          swayAmount: 7 * power,
+          tongues: 2,
+          alpha: 0.92,
+        });
+
+        // 4. 장작 & 숯불 렌더링
+        this.drawLogs(cx, baseY);
+
+        // 5. 떠오르는 불티(엠버) 파티클
+        this.updateAndDrawEmbers(cx, baseY - 25, power);
+
+        // 6. 따뜻한 빛 흔들림(글로우) 오버레이 동기화
+        const flicker = 0.86 + 0.14 * Math.sin(this.time * 5.2) * Math.cos(this.time * 2.7);
+        const glowAlpha = Math.min(0.45, (0.14 + power * 0.12) * flicker);
+        els.warmGlowOverlay.style.background = `radial-gradient(circle at 50% 70%, rgba(251, 146, 60, ${glowAlpha.toFixed(3)}), rgba(234, 88, 12, ${(glowAlpha * 0.35).toFixed(3)}) 45%, transparent 76%)`;
+
+        requestAnimationFrame(() => this.render());
+      },
+    };
+
+    /**
+     * 현재 시계 업데이트
+     */
+    function updateClock() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      els.clockTime.textContent = `${hh}:${mm}`;
+
+      const weekdays = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
+      const month = now.getMonth() + 1;
+      const date = now.getDate();
+      const day = weekdays[now.getDay()];
+      els.clockDate.textContent = `${month}월 ${date}일 ${day} · 캠핑의 밤`;
+    }
+
+    /**
+     * UI 상태 반영
+     */
+    function syncUI() {
+      const modeNames = {
+        calm: '잔잔함',
+        campfire: '모닥불',
+        roaring: '활활',
+      };
+      els.intensityBadge.textContent = modeNames[state.mode] || '모닥불';
+
+      els.modeBtns.forEach((btn) => {
+        const active = btn.dataset.mode === state.mode;
+        btn.className = active
+          ? 'mode-btn active py-3 px-3 rounded-xl bg-amber-500/15 border border-amber-400 text-amber-200 transition flex flex-col items-center gap-1'
+          : 'mode-btn py-3 px-3 rounded-xl bg-stone-950 border border-stone-800 hover:border-amber-500/50 text-stone-300 transition flex flex-col items-center gap-1';
+      });
+
+      els.flameSlider.value = state.flamePower;
+      els.flameSliderLabel.textContent = `${state.flamePower}%`;
+
+      els.clockOverlay.style.opacity = state.showClock ? '1' : '0';
+      els.quoteOverlay.style.opacity = state.showQuote ? '1' : '0';
+      els.quoteText.textContent = state.quote.trim() || '고요한 불빛과 함께 쉬어가세요.';
+      els.toggleClock.checked = state.showClock;
+      els.toggleQuote.checked = state.showQuote;
+
+      // 야간 어둡게 모드
+      els.nightDimOverlay.className = state.nightDim
+        ? 'absolute inset-0 pointer-events-none bg-black/55 transition-all duration-500 z-10'
+        : 'absolute inset-0 pointer-events-none bg-black/0 transition-all duration-500 z-10';
+      els.nightDimLabel.textContent = state.nightDim ? '밝기 복원' : '야간 어둡게';
+      els.fsDimBtn.textContent = state.nightDim ? '밝기 복원' : '야간 어둡게';
+
+      // 사운드 컨트롤 동기화
+      els.masterAudioLabel.textContent = state.audioEnabled ? '사운드 끄기' : '사운드 켜기';
+      els.btnMasterAudio.className = state.audioEnabled
+        ? 'px-3.5 py-1.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-stone-950 text-xs font-extrabold transition flex items-center gap-1.5'
+        : 'px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold transition flex items-center gap-1.5';
+
+      els.chkCrackle.checked = state.crackleOn;
+      els.volCrackle.value = state.crackleVol;
+      els.volCrackleLabel.textContent = `${state.crackleVol}%`;
+
+      els.chkRain.checked = state.rainOn;
+      els.volRain.value = state.rainVol;
+      els.volRainLabel.textContent = `${state.rainVol}%`;
+
+      els.chkWind.checked = state.windOn;
+      els.volWind.value = state.windVol;
+      els.volWindLabel.textContent = `${state.windVol}%`;
+
+      els.masterVolume.value = state.masterVol;
+      els.masterVolumeLabel.textContent = `${state.masterVol}%`;
+
+      ambientAudio.sync();
+    }
+
+    /**
+     * 전체화면 토글
+     */
+    async function toggleFullscreen() {
+      try {
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+          if (els.stage.requestFullscreen) {
+            await els.stage.requestFullscreen();
+          } else if (els.stage.webkitRequestFullscreen) {
+            await els.stage.webkitRequestFullscreen();
+          }
+        } else {
+          if (document.exitFullscreen) {
+            await document.exitFullscreen();
+          } else if (document.webkitExitFullscreen) {
+            await document.webkitExitFullscreen();
+          }
+        }
+      } catch (err) {
+        console.warn('전체화면 전환 안내:', err);
+        showToast('브라우저에서 전체화면 전환이 제한될 수 있습니다.');
+      }
+    }
+
+    function handleFullscreenChange() {
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      els.fullscreenLabel.textContent = isFs ? '전체화면 종료' : '전체화면';
+      if (isFs) {
+        els.fullscreenBar.classList.remove('hidden');
+        els.fullscreenBar.classList.add('flex');
+      } else {
+        els.fullscreenBar.classList.add('hidden');
+        els.fullscreenBar.classList.remove('flex');
+      }
+      setTimeout(() => fireEngine.resize(), 80);
+    }
+
+    function bindEvents() {
+      window.addEventListener('resize', () => fireEngine.resize());
+
+      els.modeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.mode = btn.dataset.mode;
+          if (state.mode === 'calm') state.flamePower = 40;
+          else if (state.mode === 'campfire') state.flamePower = 60;
+          else if (state.mode === 'roaring') state.flamePower = 90;
+          syncUI();
+          showToast(`불꽃 세기: ${btn.querySelector('span').textContent}`);
+        });
+      });
+
+      els.flameSlider.addEventListener('input', (e) => {
+        state.flamePower = Number(e.target.value);
+        syncUI();
+      });
+
+      els.toggleClock.addEventListener('change', (e) => {
+        state.showClock = e.target.checked;
+        syncUI();
+      });
+
+      els.toggleQuote.addEventListener('change', (e) => {
+        state.showQuote = e.target.checked;
+        syncUI();
+      });
+
+      els.customQuoteInput.addEventListener('input', (e) => {
+        state.quote = e.target.value;
+        syncUI();
+      });
+
+      els.btnRandomQuote.addEventListener('click', () => {
+        const candidates = QUOTES.filter((q) => q !== state.quote);
+        const next = candidates[Math.floor(Math.random() * candidates.length)] || QUOTES[0];
+        state.quote = next;
+        els.customQuoteInput.value = next;
+        syncUI();
+        showToast('감성 문구가 변경되었습니다.');
+      });
+
+      const toggleNightMode = () => {
+        state.nightDim = !state.nightDim;
+        syncUI();
+        showToast(state.nightDim ? '야간 어둡게 모드가 켜졌습니다.' : '기본 밝기로 돌아왔습니다.');
+      };
+
+      els.btnNightDim.addEventListener('click', toggleNightMode);
+      els.fsDimBtn.addEventListener('click', toggleNightMode);
+
+      els.btnFullscreen.addEventListener('click', toggleFullscreen);
+      els.fsExitBtn.addEventListener('click', toggleFullscreen);
+      document.addEventListener('fullscreenchange', handleFullscreenChange);
+      document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+
+      const toggleMasterAudio = async () => {
+        state.audioEnabled = !state.audioEnabled;
+        await syncUI();
+        showToast(state.audioEnabled ? '앰비언트 사운드가 켜졌습니다.' : '앰비언트 사운드가 꺼졌습니다.');
+      };
+
+      els.btnMasterAudio.addEventListener('click', toggleMasterAudio);
+      els.fsAudioBtn.addEventListener('click', toggleMasterAudio);
+
+      els.chkCrackle.addEventListener('change', (e) => {
+        state.crackleOn = e.target.checked;
+        syncUI();
+      });
+      els.volCrackle.addEventListener('input', (e) => {
+        state.crackleVol = Number(e.target.value);
+        syncUI();
+      });
+
+      els.chkRain.addEventListener('change', (e) => {
+        state.rainOn = e.target.checked;
+        syncUI();
+      });
+      els.volRain.addEventListener('input', (e) => {
+        state.rainVol = Number(e.target.value);
+        syncUI();
+      });
+
+      els.chkWind.addEventListener('change', (e) => {
+        state.windOn = e.target.checked;
+        syncUI();
+      });
+      els.volWind.addEventListener('input', (e) => {
+        state.windVol = Number(e.target.value);
+        syncUI();
+      });
+
+      els.masterVolume.addEventListener('input', (e) => {
+        state.masterVol = Number(e.target.value);
+        syncUI();
+      });
+
+      // 단축키: M(사운드 토글), H(컨트롤 패널 숨김/표시)
+      document.addEventListener('keydown', (e) => {
+        const tag = document.activeElement?.tagName?.toLowerCase();
+        if (tag === 'input' || tag === 'textarea') return;
+
+        if (e.key.toLowerCase() === 'm') {
+          toggleMasterAudio();
+        } else if (e.key.toLowerCase() === 'h') {
+          const panel = document.getElementById('controlPanel');
+          const header = document.getElementById('topHeader');
+          const hidden = panel.classList.toggle('hidden');
+          header.classList.toggle('hidden', hidden);
+          fireEngine.resize();
+          showToast(hidden ? '불멍 집중 모드 (H로 다시 표시)' : '컨트롤 패널 표시');
+        }
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      bindEvents();
+      updateClock();
+      setInterval(updateClock, 15000);
+      syncUI();
+      fireEngine.resize();
+      fireEngine.render();
+    });
+  </script>
+</body>
+</html>
